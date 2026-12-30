@@ -462,7 +462,11 @@ window.SLUICE = window.SLUICE || {};
   }
 
   // Draw preview paths (open path solid teal ~7px with ring marker; shut path dashed amber ~6px with X marker)
-  // Labels "GATE OPEN" and "GATE SHUT" at least 28px bold with dark outline, placed beside middle where they diverged, fully inside sheet area (< 940)
+  // Labels "GATE OPEN" at 32% of path length offset above, "GATE SHUT" at 55% of path length offset below, >=28px bold with dark outline, clamped inside x[20,920] y[130,720]
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
   function drawPreviewPaths(ctx, state, camera) {
     const paths = state && state.previewPaths ? state.previewPaths : null;
     if (!paths) return;
@@ -497,21 +501,16 @@ window.SLUICE = window.SLUICE || {};
       ctx.lineTo(endScr.x - xSize, endScr.y + xSize);
       ctx.stroke();
 
-      // Label beside the middle of path where they have diverged, fully inside sheet area (< 940)
-      const midIdx = Math.floor(paths.shut.length / 2);
-      const midPt = paths.shut[midIdx];
-      if (midPt) {
-        const midScr = worldToScreen(midPt.x, midPt.y, camera);
-        const labelX = Math.min(850, Math.max(120, midScr.x));
-        const labelY = Math.min(650, Math.max(140, midScr.y - 30));
-        ctx.font = "bold 28px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#ff8f00";
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 6;
-        ctx.strokeText("GATE SHUT", labelX, labelY);
-        ctx.fillText("GATE SHUT", labelX, labelY);
-      }
+      // "GATE SHUT" beside dashed path near its end/X marker, offset above-left of the X
+      const labelX = clamp(endScr.x - 55, 20, 920);
+      const labelY = clamp(endScr.y - 35, 130, 720);
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ff8f00";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 6;
+      ctx.strokeText("GATE SHUT", labelX, labelY);
+      ctx.fillText("GATE SHUT", labelX, labelY);
       ctx.restore();
     }
 
@@ -541,13 +540,13 @@ window.SLUICE = window.SLUICE || {};
       ctx.fill();
       ctx.stroke();
 
-      // Label beside the middle of path where they have diverged, fully inside sheet area (< 940)
-      const midIdx = Math.floor(paths.open.length / 2);
-      const midPt = paths.open[midIdx];
-      if (midPt) {
-        const midScr = worldToScreen(midPt.x, midPt.y, camera);
-        const labelX = Math.min(850, Math.max(120, midScr.x));
-        const labelY = Math.min(680, Math.max(180, midScr.y + 35));
+      // "GATE OPEN" beside solid path at 55-65% of path length, offset above
+      const openIdx = Math.floor(paths.open.length * 0.60);
+      const openPt = paths.open[openIdx];
+      if (openPt) {
+        const openScr = worldToScreen(openPt.x, openPt.y, camera);
+        const labelX = clamp(openScr.x, 20, 920);
+        const labelY = clamp(openScr.y - 45, 130, 720);
         ctx.font = "bold 28px sans-serif";
         ctx.textAlign = "center";
         ctx.fillStyle = "#00bcd4";
@@ -566,7 +565,9 @@ window.SLUICE = window.SLUICE || {};
 
     const screen = worldToScreen(stone.x, stone.y, camera);
     const scale = camera && camera.scale ? camera.scale : 100.0;
-    const radius = 0.145 * scale;
+    const stoneRadius = 0.145;
+    const radius = stoneRadius * scale * 1.15; // Stone radius visual = stone radius * scale * 1.15 (keep)
+    const diam = 2 * radius;
 
     ctx.save();
 
@@ -577,7 +578,7 @@ window.SLUICE = window.SLUICE || {};
     ctx.ellipse(screen.x + 5, screen.y + 7, shadowR, shadowR * 0.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Granite disc body
+    // Granite disc body (reads grey)
     ctx.fillStyle = "#b0bec5";
     ctx.strokeStyle = "#263238";
     ctx.lineWidth = 2.5;
@@ -593,23 +594,35 @@ window.SLUICE = window.SLUICE || {};
     ctx.stroke();
 
     const team = stone.team;
-    const handleColor = (team === 0) ? "#d32f2f" : "#fbc02d";
+    const handleColor = (team === 0) ? "#d92323" : "#f5b301";
     const handleDark = (team === 0) ? "#b71c1c" : "#f57f17";
 
-    // Team handle bar across the top
+    // Team handle: thick saturated bar across the stone top (width 70% of diameter, height 34% of diameter, white center dot)
+    const handleW = diam * 0.70;
+    const handleH = diam * 0.34;
+
     ctx.fillStyle = handleColor;
     ctx.strokeStyle = handleDark;
     ctx.lineWidth = 2.5;
 
     ctx.beginPath();
-    ctx.arc(screen.x, screen.y, radius * 0.38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    if (ctx.roundRect) {
+      ctx.roundRect(screen.x - handleW / 2, screen.y - handleH / 2, handleW, handleH, 6);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillRect(screen.x - handleW / 2, screen.y - handleH / 2, handleW, handleH);
+      ctx.strokeRect(screen.x - handleW / 2, screen.y - handleH / 2, handleW, handleH);
+    }
 
-    // Handle bar grip
+    // White center dot
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(screen.x - radius * 0.25, screen.y - 4, radius * 0.5, 8);
-    ctx.strokeRect(screen.x - radius * 0.25, screen.y - 4, radius * 0.5, 8);
+    ctx.beginPath();
+    ctx.arc(screen.x, screen.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#333333";
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
     const spin = stone.spin !== undefined ? stone.spin : 0;
     if (spin !== 0) {
@@ -712,48 +725,77 @@ window.SLUICE = window.SLUICE || {};
     ctx.restore();
   }
 
-  // Draw lock keeper (at least 140px tall, standing on south bank at x=25.1, y=3.05, silhouette body, contrasting hat and scarf, both arms reaching to large gate wheel)
+  // Draw lock keeper (standing on south bank at world x=24.00, feet y=2.55, height 1.35 m, dark silhouette body, contrasting hat and scarf, both arms reaching to spoked gate wheel r=0.34 m at world 24.40, 2.05)
   function drawLockKeeper(ctx, state, camera) {
-    const wheelScreen = worldToScreen(25.1, 2.5, camera);
-    const kpPos = worldToScreen(25.1, 3.05, camera);
-    const figX = kpPos.x;
-    const figY = kpPos.y - 15;
-    const figHeight = 145;
+    const scale = camera && camera.scale !== undefined ? camera.scale : 100.0;
+    const wheelPos = worldToScreen(24.40, 2.05, camera);
+    const wheelR = 0.34 * scale;
 
     ctx.save();
-    ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+    // Spoked gate wheel at world (24.40, 2.05)
+    ctx.fillStyle = "#263238";
     ctx.beginPath();
-    ctx.ellipse(figX, figY + figHeight * 0.45, 24, 10, 0, 0, Math.PI * 2);
+    ctx.arc(wheelPos.x, wheelPos.y, wheelR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffc107";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Spokes
+    ctx.strokeStyle = "#ffc107";
+    ctx.lineWidth = 3;
+    for (let a = 0; a < Math.PI; a += Math.PI / 4) {
+      ctx.beginPath();
+      ctx.moveTo(wheelPos.x + Math.cos(a) * wheelR, wheelPos.y + Math.sin(a) * wheelR);
+      ctx.lineTo(wheelPos.x - Math.cos(a) * wheelR, wheelPos.y - Math.sin(a) * wheelR);
+      ctx.stroke();
+    }
+    // Center hub
+    ctx.fillStyle = "#212121";
+    ctx.beginPath();
+    ctx.arc(wheelPos.x, wheelPos.y, wheelR * 0.28, 0, Math.PI * 2);
     ctx.fill();
 
-    // Silhouette body
+    // Keeper standing at world x=24.00, y=2.55 (feet)
+    const kpPos = worldToScreen(24.00, 2.55, camera);
+    const figHeight = 1.35 * scale;
+    const figX = kpPos.x;
+    const figY = kpPos.y - figHeight; // top of figure
+
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+    ctx.beginPath();
+    ctx.ellipse(figX, kpPos.y, 24, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dark silhouette body
     ctx.fillStyle = "#263238";
-    ctx.fillRect(figX - 18, figY - figHeight * 0.3, 36, figHeight * 0.7);
+    ctx.fillRect(figX - 16, figY + figHeight * 0.25, 32, figHeight * 0.75);
 
     // Head
     ctx.fillStyle = "#ffccbc";
     ctx.beginPath();
-    ctx.arc(figX, figY - figHeight * 0.42, 17, 0, Math.PI * 2);
+    ctx.arc(figX, figY + figHeight * 0.12, 14, 0, Math.PI * 2);
     ctx.fill();
 
     // Contrasting hat
     ctx.fillStyle = "#3e2723";
-    ctx.fillRect(figX - 20, figY - figHeight * 0.52, 40, 11);
-    ctx.fillRect(figX - 10, figY - figHeight * 0.58, 20, 8);
+    ctx.fillRect(figX - 18, figY + figHeight * 0.02, 36, 10);
+    ctx.fillRect(figX - 9, figY - 4, 18, 7);
 
     // Contrasting scarf
     ctx.fillStyle = "#e53935";
-    ctx.fillRect(figX - 16, figY - figHeight * 0.32, 32, 14);
-    ctx.fillRect(figX + 2, figY - figHeight * 0.32 + 12, 12, 22);
+    ctx.fillRect(figX - 14, figY + figHeight * 0.25, 28, 12);
+    ctx.fillRect(figX + 2, figY + figHeight * 0.25 + 10, 10, 22);
 
-    // Both arms reaching to the large gate wheel
+    // Both arms reaching to the gate wheel
     ctx.strokeStyle = "#263238";
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(figX - 16, figY - figHeight * 0.15);
-    ctx.lineTo(wheelScreen.x + 10, wheelScreen.y - 10);
-    ctx.moveTo(figX - 16, figY - figHeight * 0.05);
-    ctx.lineTo(wheelScreen.x + 10, wheelScreen.y + 15);
+    ctx.moveTo(figX - 14, figY + figHeight * 0.35);
+    ctx.lineTo(wheelPos.x, wheelPos.y - wheelR * 0.5);
+    ctx.moveTo(figX - 14, figY + figHeight * 0.45);
+    ctx.lineTo(wheelPos.x, wheelPos.y + wheelR * 0.5);
     ctx.stroke();
 
     ctx.restore();

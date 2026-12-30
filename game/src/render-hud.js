@@ -7,24 +7,84 @@ window.SLUICE = window.SLUICE || {};
     return window.SLUICE.config || {};
   }
 
+  function parseFont(defaultFont, fallbackSize) {
+    const sizeMatch = defaultFont.match(/(\d+)px/);
+    const fontSize = sizeMatch ? parseInt(sizeMatch[1], 10) : fallbackSize;
+    const isBold = defaultFont.includes("bold");
+    const family = defaultFont.replace(/bold/g, '').replace(/[\d]+px/g, '').trim();
+    return { fontSize, isBold, family };
+  }
+
   // Helper to draw text fitted within maxWidth by shrinking font if needed
   function drawFittedText(ctx, text, x, y, maxWidth, defaultFont, minFontSize = 18) {
     ctx.save();
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    let sizeMatch = defaultFont.match(/(\d+)px/);
-    let fontSize = sizeMatch ? parseInt(sizeMatch[1], 10) : 22;
-    let fontFamily = defaultFont.replace(/[\d]+px/, '').trim();
+    let { fontSize, isBold, family } = parseFont(defaultFont, 22);
 
     while (fontSize > minFontSize) {
-      ctx.font = `${fontSize}px ${fontFamily}`;
+      ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
       if (ctx.measureText(text).width <= maxWidth) {
         break;
       }
       fontSize--;
     }
-    ctx.font = `${fontSize}px ${fontFamily}`;
+    ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
     ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  // Helper to draw left-aligned text fitted within maxWidth by shrinking font if needed
+  function drawFittedLeftText(ctx, text, x, y, maxWidth, defaultFont, minFontSize = 18) {
+    ctx.save();
+    ctx.textAlign = "left";
+    let { fontSize, isBold, family } = parseFont(defaultFont, 40);
+
+    while (fontSize > minFontSize) {
+      ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
+      if (ctx.measureText(text).width <= maxWidth) {
+        break;
+      }
+      fontSize--;
+    }
+    ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  // Helper to draw right-aligned text fitted within maxWidth by shrinking font if needed
+  function drawFittedRightText(ctx, text, rightX, y, maxWidth, defaultFont, minFontSize = 14) {
+    ctx.save();
+    ctx.textAlign = "right";
+    let { fontSize, isBold, family } = parseFont(defaultFont, 20);
+
+    while (fontSize > minFontSize) {
+      ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
+      if (ctx.measureText(text).width <= maxWidth) {
+        break;
+      }
+      fontSize--;
+    }
+    ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
+    ctx.fillText(text, rightX, y);
+    ctx.restore();
+  }
+
+  // Helper to draw center-aligned text fitted within maxWidth by shrinking font if needed
+  function drawFittedCenterText(ctx, text, centerX, y, maxWidth, defaultFont, minFontSize = 16) {
+    ctx.save();
+    ctx.textAlign = "center";
+    let { fontSize, isBold, family } = parseFont(defaultFont, 20);
+
+    while (fontSize > minFontSize) {
+      ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
+      if (ctx.measureText(text).width <= maxWidth) {
+        break;
+      }
+      fontSize--;
+    }
+    ctx.font = `${isBold ? 'bold ' : ''}${fontSize}px ${family}`;
+    ctx.fillText(text, centerX, y);
     ctx.restore();
   }
 
@@ -189,13 +249,10 @@ window.SLUICE = window.SLUICE || {};
     ctx.lineWidth = selected ? 3 : 1;
     ctx.strokeRect(0, 0, width, height);
 
-    // Card Title (27px)
+    // Card Title (30px bold at top of card)
     const titleText = plan && plan.type ? `${index + 1} ${plan.type}` : `${index + 1} PLAN`;
     ctx.fillStyle = selected ? "#ffffff" : "#b2ebf2";
-    ctx.font = "bold 27px \"Arial Narrow\", Arial, sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(titleText, 16, 10);
+    drawFittedText(ctx, titleText, 20, 12, width - 25, "bold 30px \"Arial Narrow\", Arial, sans-serif", 16);
 
     // Defensive values & formatting
     const rawCm = plan && plan.cmFromButton !== undefined ? plan.cmFromButton : 0;
@@ -210,24 +267,21 @@ window.SLUICE = window.SLUICE || {};
     const reliableStr = `${reliableInt}/121`;
 
     const rows = [
-      { num: cmStr, label: "FROM BUTTON", color: "#00bcd4" },
-      { num: weLieStr, label: "IN THE HOUSE", color: "#ffeb3b" },
+      { num: cmStr, label: "TO BUTTON", color: "#00bcd4" },
+      { num: weLieStr, label: "IN HOUSE", color: "#ffeb3b" },
       { num: reliableStr, label: "RELIABLE", color: "#4caf50" }
     ];
 
     for (let r = 0; r < 3; r++) {
-      const ry = 42 + r * 28;
-      // Big number left (40px)
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
+      const ry = 82 + r * 44;
+      // Big number left (40px bold) at x=982 abs -> 20 rel. Max width 138 (ends before 1120 abs).
+      ctx.textBaseline = "alphabetic";
       ctx.fillStyle = rows[r].color;
-      ctx.font = "bold 40px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText(rows[r].num, 16, ry);
+      drawFittedLeftText(ctx, rows[r].num, 20, ry, 138, "bold 40px \"Arial Narrow\", Arial, sans-serif", 20);
 
-      // Label right of it (22px)
+      // Label right ending at x=1238 abs -> 276 rel (20px, same baseline).
       ctx.fillStyle = "#80cbc4";
-      ctx.font = "22px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText(rows[r].label, 175, ry + 10);
+      drawFittedRightText(ctx, rows[r].label, 276, ry, 110, "20px \"Arial Narrow\", Arial, sans-serif", 14);
     }
 
     ctx.restore();
@@ -258,12 +312,10 @@ window.SLUICE = window.SLUICE || {};
     ctx.textBaseline = "top";
     if (isPlayerTurn) {
       ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 38px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText("YOUR CALL", 970, 114);
+      drawFittedText(ctx, "YOUR CALL", 970, 114, 288, "bold 38px \"Arial Narrow\", Arial, sans-serif", 18);
     } else {
       ctx.fillStyle = "#ffb300";
-      ctx.font = "bold 30px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText(`${rivalSkip.name.toUpperCase()} TO PLAY`, 970, 114);
+      drawFittedText(ctx, `${rivalSkip.name.toUpperCase()} TO PLAY`, 970, 114, 288, "bold 30px \"Arial Narrow\", Arial, sans-serif", 16);
     }
 
     // 2. SPILL clock & Gate status
@@ -276,23 +328,22 @@ window.SLUICE = window.SLUICE || {};
     else if (activeGate === 2) gateName = "SOUTH GATE OPEN";
 
     ctx.fillStyle = "#ffab91";
-    ctx.font = "bold 28px \"Arial Narrow\", Arial, sans-serif";
-    ctx.fillText(`SPILL IN ${countdown} STONES`, 970, 168);
+    drawFittedText(ctx, `SPILL IN ${countdown} STONES`, 970, 168, 288, "bold 28px \"Arial Narrow\", Arial, sans-serif", 16);
 
     ctx.fillStyle = "#80cbc4";
-    ctx.font = "bold 24px \"Arial Narrow\", Arial, sans-serif";
-    ctx.fillText(gateName, 970, 204);
+    drawFittedText(ctx, gateName, 970, 204, 288, "bold 24px \"Arial Narrow\", Arial, sans-serif", 16);
 
     const overrides = gateState.overridesLeft || [1, 2];
-    const overridesText = `OVERRIDES RED ${overrides[0]} - YELLOW ${overrides[1]}`;
-    drawFittedText(ctx, overridesText, 970, 238, 300, "bold 22px \"Arial Narrow\", Arial, sans-serif", 18);
+    const overridesText = `OVERRIDES R${overrides[0]} - Y${overrides[1]}`;
+    ctx.fillStyle = "#80cbc4";
+    drawFittedText(ctx, overridesText, 970, 238, 288, "bold 22px \"Arial Narrow\", Arial, sans-serif", 16);
 
     // Separator line
     ctx.strokeStyle = "#2d4a52";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(970, 272);
-    ctx.lineTo(1250, 272);
+    ctx.moveTo(970, 266);
+    ctx.lineTo(1258, 266);
     ctx.stroke();
 
     // 3. Forecast Cards or Rival Skip card
@@ -300,60 +351,54 @@ window.SLUICE = window.SLUICE || {};
     const selectedPlan = state && state.selectedPlan !== undefined ? state.selectedPlan : 0;
 
     if (isPlayerTurn && forecastPlans.length > 0) {
-      const cardW = 300;
-      const cardH = 135;
-      const startCardY = 286;
+      const cardW = 296; // 1258 - 962
+      const cardH1 = 206; // 478 - 272
+      const cardH2 = 206; // 698 - 492
 
       for (let i = 0; i < Math.min(2, forecastPlans.length); i++) {
-        drawForecastCard(ctx, forecastPlans[i], i, selectedPlan === i, 970, startCardY + i * 142, cardW, cardH);
+        const cardY = i === 0 ? 272 : 492;
+        const cardH = i === 0 ? cardH1 : cardH2;
+        drawForecastCard(ctx, forecastPlans[i], i, selectedPlan === i, 962, cardY, cardW, cardH);
       }
-
-      // Called shot and aim readout under cards
-      const aim = state && state.aim ? state.aim : { calledShot: "DRAW", weight: 3.65, spin: 1 };
-      const shotName = aim.calledShot || "DRAW";
-      const spinName = aim.spin === -1 ? "OUT-TURN" : "IN-TURN";
-
-      const calledText = `CALLED: ${shotName} (${spinName})`;
-      drawFittedText(ctx, calledText, 970, 582, 300, "bold 24px \"Arial Narrow\", Arial, sans-serif", 18);
-
-      const weightVal = aim.weight !== undefined && Number.isFinite(aim.weight) ? aim.weight.toFixed(2) : "3.65";
-      const weightText = `WEIGHT: ${weightVal} m/s`;
-      drawFittedText(ctx, weightText, 970, 614, 300, "22px \"Arial Narrow\", Arial, sans-serif", 18);
-
     } else {
-      // Rival skip card
+      // Rival skip card spanning y[272, 698]
+      const cardX = 962;
+      const cardY = 272;
+      const cardW = 296;
+      const cardH = 426; // 698 - 272
+
       ctx.fillStyle = "#203a40";
-      ctx.fillRect(970, 286, 300, 320);
+      ctx.fillRect(cardX, cardY, cardW, cardH);
       ctx.strokeStyle = "#2d4a52";
       ctx.lineWidth = 2;
-      ctx.strokeRect(970, 286, 300, 320);
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
 
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 28px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText("RIVAL SKIP", 1000, 310);
-
-      ctx.fillStyle = "#ffb300";
-      ctx.font = "bold 26px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText(rivalSkip.name, 1000, 355);
-
-      ctx.fillStyle = "#80cbc4";
-      ctx.font = "22px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText(rivalSkip.title, 1000, 390);
+      const padX = cardX + 18;
+      const maxTextW = cardW - 36;
+      drawFittedText(ctx, "RIVAL SKIP", padX, cardY + 20, maxTextW, "bold 28px \"Arial Narrow\", Arial, sans-serif", 18);
+      drawFittedText(ctx, rivalSkip.name.toUpperCase(), padX, cardY + 65, maxTextW, "bold 26px \"Arial Narrow\", Arial, sans-serif", 18);
+      drawFittedText(ctx, rivalSkip.title, padX, cardY + 105, maxTextW, "22px \"Arial Narrow\", Arial, sans-serif", 18);
 
       // Skill gauge
       ctx.fillStyle = "#b0bec5";
-      ctx.fillText("SKILL RATING", 1000, 440);
-      ctx.fillStyle = "#0d1b1e";
-      ctx.fillRect(1000, 475, 240, 24);
-      ctx.fillStyle = "#00bcd4";
-      ctx.fillRect(1000, 475, 240 * (rivalSkip.skill || 0.5), 24);
-      ctx.strokeStyle = "#2d4a52";
-      ctx.strokeRect(1000, 475, 240, 24);
+      ctx.font = "22px \"Arial Narrow\", Arial, sans-serif";
+      ctx.textBaseline = "top";
+      drawFittedText(ctx, "SKILL RATING", padX, cardY + 160, maxTextW, "22px \"Arial Narrow\", Arial, sans-serif", 18);
 
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 20px \"Arial Narrow\", Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`${Math.round((rivalSkip.skill || 0.5) * 100)}% MASTERY`, 1120, 515);
+      const gaugeX = padX;
+      const gaugeY = cardY + 195;
+      const gaugeW = cardW - 36;
+      const gaugeH = 24;
+
+      ctx.fillStyle = "#0d1b1e";
+      ctx.fillRect(gaugeX, gaugeY, gaugeW, gaugeH);
+      ctx.fillStyle = "#00bcd4";
+      ctx.fillRect(gaugeX, gaugeY, gaugeW * (rivalSkip.skill || 0.5), gaugeH);
+      ctx.strokeStyle = "#2d4a52";
+      ctx.strokeRect(gaugeX, gaugeY, gaugeW, gaugeH);
+
+      const masteryText = `${Math.round((rivalSkip.skill || 0.5) * 100)}% MASTERY`;
+      drawFittedCenterText(ctx, masteryText, cardX + cardW / 2, gaugeY + 35, maxTextW, "bold 20px \"Arial Narrow\", Arial, sans-serif", 16);
     }
 
     ctx.restore();

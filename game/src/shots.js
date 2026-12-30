@@ -38,12 +38,12 @@ window.SLUICE = window.SLUICE || {};
 
       // Resting stones
       state.stones = [
-        { id: 0, team: 1, x: 23.05, y: -0.48, vx: 0, vy: 0, spin: 1, status: 'REST' }, // yellow shot rock
-        { id: 1, team: 0, x: 23.55, y: 0.75, vx: 0, vy: 0, spin: 1, status: 'REST' },  // red
-        { id: 2, team: 0, x: 22.15, y: 1.05, vx: 0, vy: 0, spin: 1, status: 'REST' },  // red
-        { id: 3, team: 1, x: 24.35, y: -1.05, vx: 0, vy: 0, spin: 1, status: 'REST' }, // yellow
-        { id: 4, team: 0, x: 20.8, y: 1.15, vx: 0, vy: 0, spin: 1, status: 'REST' },  // red guard
-        { id: 5, team: 1, x: 19.9, y: -1.25, vx: 0, vy: 0, spin: 1, status: 'REST' }  // yellow guard
+        { id: 0, team: 1, x: 23.5, y: 0.1, vx: 0, vy: 0, spin: 1, status: 'REST' },  // yellow shot rock
+        { id: 1, team: 0, x: 23.55, y: 0.85, vx: 0, vy: 0, spin: 1, status: 'REST' }, // red
+        { id: 2, team: 0, x: 22.2, y: 1.1, vx: 0, vy: 0, spin: 1, status: 'REST' },   // red
+        { id: 3, team: 1, x: 24.2, y: -1.0, vx: 0, vy: 0, spin: 1, status: 'REST' },  // yellow
+        { id: 4, team: 0, x: 20.8, y: 1.2, vx: 0, vy: 0, spin: 1, status: 'REST' },   // red guard
+        { id: 5, team: 1, x: 19.9, y: -1.3, vx: 0, vy: 0, spin: 1, status: 'REST' }   // yellow guard
       ];
 
       function distToButton(stone, path) {
@@ -77,9 +77,15 @@ window.SLUICE = window.SLUICE || {};
         const shutRes = sim(st, shutSpec);
         const shutDist = distToButton(shutRes.thrownStone, shutRes.path);
 
+        let shutX = shutRes.thrownStone ? shutRes.thrownStone.x : 0;
+        if (shutRes.thrownStone && shutRes.thrownStone.status === 'OUT' && shutRes.path && Array.isArray(shutRes.path) && shutRes.path.length > 0) {
+          shutX = shutRes.path[shutRes.path.length - 1].x;
+        }
+
         const weLie = window.SLUICE.forecast && window.SLUICE.forecast.countWeLie ? window.SLUICE.forecast.countWeLie(openRes.finalStones, team) : 0;
 
-        return 2 * openDist + (shutDist > 1.98 ? 0 : 0.8) + (weLie >= 1 ? 0 : 1.5);
+        const shutBad = !(shutDist > 1.98 && shutX < 22.0);
+        return 2 * openDist + (shutBad ? 6.0 : 0) + (weLie >= 1 ? 0 : 1.5);
       }
 
       // Compute forecast
@@ -99,8 +105,8 @@ window.SLUICE = window.SLUICE || {};
         const baseAngle = plan.throwSpec.angle;
         const baseWeight = plan.throwSpec.weight;
         const spins = [1, -1];
-        const angleOffsets = [-0.05, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05];
-        const weightOffsets = [-0.45, -0.375, -0.3, -0.225, -0.15, -0.075, 0, 0.075, 0.15];
+        const angleOffsets = [-0.08, -0.07, -0.06, -0.05, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08];
+        const weightOffsets = [-1.20, -1.15, -1.10, -1.05, -1.00, -0.95, -0.90, -0.85, -0.80, -0.75, -0.70, -0.65, -0.60, -0.55, -0.50, -0.45, -0.40, -0.35, -0.30, -0.25, -0.20, -0.15, -0.10, -0.05, 0, 0.05, 0.10, 0.15];
 
         for (const spin of spins) {
           for (const wOff of weightOffsets) {
@@ -115,7 +121,7 @@ window.SLUICE = window.SLUICE || {};
               const testOpenRes = window.SLUICE.physics.simulateThrow(state, { ...testSpec, gateSetting: 1 });
               const testOpenDist = distToButton(testOpenRes.thrownStone, testOpenRes.path);
 
-              if (testOpenDist < 0.35) {
+              if (testOpenDist < 0.45) {
                 const testScore = scoreThrowSpec(state, testSpec, 0);
                 if (testScore < bestScore) {
                   bestScore = testScore;

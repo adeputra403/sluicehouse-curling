@@ -384,12 +384,14 @@ window.SLUICE = window.SLUICE || {};
     ctx.fill();
 
     ctx.font = "bold 26px sans-serif";
-    ctx.textAlign = "center";
+    ctx.textAlign = "right";
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#000000";
     ctx.lineWidth = 5;
-    ctx.strokeText("MID GATE", wheelScreen.x, wheelScreen.y - 45);
-    ctx.fillText("MID GATE", wheelScreen.x, wheelScreen.y - 45);
+    const labelX = 730;
+    const labelY = 705;
+    ctx.strokeText("MID GATE", labelX, labelY);
+    ctx.fillText("MID GATE", labelX, labelY);
 
     ctx.restore();
   }
@@ -435,6 +437,33 @@ window.SLUICE = window.SLUICE || {};
       ctx.lineTo(cx - 15, centerY + 20);
       ctx.stroke();
     }
+
+    // CURRENT pill at center (255, 430)
+    ctx.font = "bold 26px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const textCurrent = "CURRENT";
+    const metricsCurrent = ctx.measureText(textCurrent);
+    const padX = 12;
+    const padY = 8;
+    const boxWCurr = metricsCurrent.width + padX * 2;
+    const boxHCurr = 26 + padY * 2;
+    const currX = 255;
+    const currY = 430;
+    const boxXCurr = currX - boxWCurr / 2;
+    const boxYCurr = currY - boxHCurr / 2;
+
+    ctx.fillStyle = "#0f1f23";
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(boxXCurr, boxYCurr, boxWCurr, boxHCurr, boxHCurr / 2);
+    } else {
+      ctx.rect(boxXCurr, boxYCurr, boxWCurr, boxHCurr);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(textCurrent, currX, currY);
 
     ctx.restore();
   }
@@ -501,16 +530,33 @@ window.SLUICE = window.SLUICE || {};
       ctx.lineTo(endScr.x - xSize, endScr.y + xSize);
       ctx.stroke();
 
-      // "GATE SHUT" beside dashed path near its end/X marker, offset above-left of the X
-      const labelX = clamp(endScr.x - 55, 20, 920);
-      const labelY = clamp(endScr.y - 35, 130, 720);
-      ctx.font = "bold 28px sans-serif";
+      // "GATE SHUT" pill: center at (345, 268)
+      const labelX = 345;
+      const labelY = 268;
+
+      ctx.font = "bold 32px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = "#ff8f00";
-      ctx.strokeStyle = "#000000";
-      ctx.lineWidth = 6;
-      ctx.strokeText("GATE SHUT", labelX, labelY);
-      ctx.fillText("GATE SHUT", labelX, labelY);
+      ctx.textBaseline = "middle";
+      const textShut = "GATE SHUT";
+      const metricsShut = ctx.measureText(textShut);
+      const padX = 12;
+      const padY = 8;
+      const boxWShut = metricsShut.width + padX * 2;
+      const boxHShut = 32 + padY * 2;
+      const boxXShut = labelX - boxWShut / 2;
+      const boxYShut = labelY - boxHShut / 2;
+
+      ctx.fillStyle = "#0f1f23";
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(boxXShut, boxYShut, boxWShut, boxHShut, boxHShut / 2);
+      } else {
+        ctx.rect(boxXShut, boxYShut, boxWShut, boxHShut);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = "#ffb300";
+      ctx.fillText(textShut, labelX, labelY);
       ctx.restore();
     }
 
@@ -540,21 +586,33 @@ window.SLUICE = window.SLUICE || {};
       ctx.fill();
       ctx.stroke();
 
-      // "GATE OPEN" beside solid path at 55-65% of path length, offset above
-      const openIdx = Math.floor(paths.open.length * 0.60);
-      const openPt = paths.open[openIdx];
-      if (openPt) {
-        const openScr = worldToScreen(openPt.x, openPt.y, camera);
-        const labelX = clamp(openScr.x, 20, 920);
-        const labelY = clamp(openScr.y - 45, 130, 720);
-        ctx.font = "bold 28px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#00bcd4";
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 6;
-        ctx.strokeText("GATE OPEN", labelX, labelY);
-        ctx.fillText("GATE OPEN", labelX, labelY);
+      // "GATE OPEN" pill: center at (730, 285)
+      const labelX = 730;
+      const labelY = 285;
+
+      ctx.font = "bold 32px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const textOpen = "GATE OPEN";
+      const metricsOpen = ctx.measureText(textOpen);
+      const padX = 12;
+      const padY = 8;
+      const boxWOpen = metricsOpen.width + padX * 2;
+      const boxHOpen = 32 + padY * 2;
+      const boxXOpen = labelX - boxWOpen / 2;
+      const boxYOpen = labelY - boxHOpen / 2;
+
+      ctx.fillStyle = "#0f1f23";
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(boxXOpen, boxYOpen, boxWOpen, boxHOpen, boxHOpen / 2);
+      } else {
+        ctx.rect(boxXOpen, boxYOpen, boxWOpen, boxHOpen);
       }
+      ctx.fill();
+
+      ctx.fillStyle = "#b2ebf2";
+      ctx.fillText(textOpen, labelX, labelY);
       ctx.restore();
     }
   }

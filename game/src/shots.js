@@ -38,55 +38,13 @@ window.SLUICE = window.SLUICE || {};
 
       // Resting stones
       state.stones = [
-        { id: 0, team: 1, x: 23.5, y: 0.1, vx: 0, vy: 0, spin: 1, status: 'REST' },  // yellow shot rock
+        { id: 0, team: 1, x: 23.78, y: 0.38, vx: 0, vy: 0, spin: 1, status: 'REST' },  // yellow shot rock
         { id: 1, team: 0, x: 23.55, y: 0.85, vx: 0, vy: 0, spin: 1, status: 'REST' }, // red
         { id: 2, team: 0, x: 22.2, y: 1.1, vx: 0, vy: 0, spin: 1, status: 'REST' },   // red
         { id: 3, team: 1, x: 24.2, y: -1.0, vx: 0, vy: 0, spin: 1, status: 'REST' },  // yellow
         { id: 4, team: 0, x: 20.8, y: 1.2, vx: 0, vy: 0, spin: 1, status: 'REST' },   // red guard
         { id: 5, team: 1, x: 19.9, y: -1.3, vx: 0, vy: 0, spin: 1, status: 'REST' }   // yellow guard
       ];
-
-      function distToButton(stone, path) {
-        if (!stone) return 0.0;
-        let x = stone.x;
-        let y = stone.y;
-        if (stone.status === 'OUT') {
-          if (path && Array.isArray(path) && path.length > 0) {
-            const lastPt = path[path.length - 1];
-            x = lastPt.x;
-            y = lastPt.y;
-          }
-        }
-        if (x === undefined || y === undefined || isNaN(x) || isNaN(y) || !isFinite(x) || !isFinite(y)) {
-          return 0.0;
-        }
-        const dx = x - 23.0;
-        const dy = y - 0.0;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        return isFinite(dist) ? dist : 0.0;
-      }
-
-      function scoreThrowSpec(st, spec, team) {
-        const sim = window.SLUICE.physics && window.SLUICE.physics.simulateThrow;
-        if (!sim) return Infinity;
-        const openSpec = { ...spec, gateSetting: 1 };
-        const openRes = sim(st, openSpec);
-        const openDist = distToButton(openRes.thrownStone, openRes.path);
-
-        const shutSpec = { ...spec, gateSetting: -1 };
-        const shutRes = sim(st, shutSpec);
-        const shutDist = distToButton(shutRes.thrownStone, shutRes.path);
-
-        let shutX = shutRes.thrownStone ? shutRes.thrownStone.x : 0;
-        if (shutRes.thrownStone && shutRes.thrownStone.status === 'OUT' && shutRes.path && Array.isArray(shutRes.path) && shutRes.path.length > 0) {
-          shutX = shutRes.path[shutRes.path.length - 1].x;
-        }
-
-        const weLie = window.SLUICE.forecast && window.SLUICE.forecast.countWeLie ? window.SLUICE.forecast.countWeLie(openRes.finalStones, team) : 0;
-
-        const shutBad = !(shutDist > 1.98 && shutX < 22.0);
-        return 2 * openDist + (shutBad ? 6.0 : 0) + (weLie >= 1 ? 0 : 1.5);
-      }
 
       // Compute forecast
       if (window.SLUICE.forecast && typeof window.SLUICE.forecast.computeYourCall === 'function') {
@@ -97,51 +55,6 @@ window.SLUICE = window.SLUICE || {};
       state.selectedPlan = 0;
 
       let plan = state.forecastPlans[0];
-
-      if (window.SLUICE.physics && typeof window.SLUICE.physics.simulateThrow === 'function' && plan && plan.throwSpec) {
-        let bestScore = scoreThrowSpec(state, plan.throwSpec, 0);
-        let bestThrowSpec = plan.throwSpec;
-
-        const baseAngle = plan.throwSpec.angle;
-        const baseWeight = plan.throwSpec.weight;
-        const spins = [1, -1];
-        const angleOffsets = [-0.08, -0.07, -0.06, -0.05, -0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08];
-        const weightOffsets = [-1.20, -1.15, -1.10, -1.05, -1.00, -0.95, -0.90, -0.85, -0.80, -0.75, -0.70, -0.65, -0.60, -0.55, -0.50, -0.45, -0.40, -0.35, -0.30, -0.25, -0.20, -0.15, -0.10, -0.05, 0, 0.05, 0.10, 0.15];
-
-        for (const spin of spins) {
-          for (const wOff of weightOffsets) {
-            for (const aOff of angleOffsets) {
-              const testSpec = {
-                team: 0,
-                angle: baseAngle + aOff,
-                weight: baseWeight + wOff,
-                spin: spin,
-                gateSetting: 1
-              };
-              const testOpenRes = window.SLUICE.physics.simulateThrow(state, { ...testSpec, gateSetting: 1 });
-              const testOpenDist = distToButton(testOpenRes.thrownStone, testOpenRes.path);
-
-              if (testOpenDist < 0.45) {
-                const testScore = scoreThrowSpec(state, testSpec, 0);
-                if (testScore < bestScore) {
-                  bestScore = testScore;
-                  bestThrowSpec = testSpec;
-                }
-              }
-            }
-          }
-        }
-
-        if (bestThrowSpec !== plan.throwSpec) {
-          const newPlan1 = {
-            type: "DRAW",
-            throwSpec: bestThrowSpec,
-            gateSetting: 1
-          };
-          state.forecastPlans[0] = window.SLUICE.forecast.evaluatePlan(state, newPlan1);
-          plan = state.forecastPlans[0];
-        }
-      }
 
       if (plan && plan.throwSpec) {
         state.aim = {

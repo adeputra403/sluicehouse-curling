@@ -541,67 +541,70 @@ window.SLUICE = window.SLUICE || {};
     ctx.fillStyle = "#0f1f23";
     ctx.fillRect(0, 0, 1280, 800);
 
-    // Header
+    // Headers
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 36px Georgia, serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("THE CANAL - 12 RINKS", 60, 40);
-    ctx.fillText("RIVAL SKIPS - 18", 880, 40);
+    ctx.fillText("THE CANAL - 12 RINKS", 40, 40);
+    ctx.fillText("RIVAL SKIPS - 18", 640, 40);
 
-    // Separator line down middle
+    // Separator line between columns (at x = 620)
     ctx.strokeStyle = "#2d4a52";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(840, 30);
-    ctx.lineTo(840, 730);
+    ctx.moveTo(620, 30);
+    ctx.lineTo(620, 730);
     ctx.stroke();
 
-    // 1. Left two-thirds: Winding canal with 12 rink nodes
-    ctx.strokeStyle = "#1b3a40";
-    ctx.lineWidth = 24;
-    ctx.lineCap = "round";
-    ctx.beginPath();
+    // 1. Left column x[40,600]: 12 rinks clean numbered list
+    const rinkStartY = 100;
+    const rinkRowH = 44;
+    const maxRinkTextW = 600 - 95; // x[40, 600], text starts at 95
 
-    const nodeCoords = [];
-    for (let i = 0; i < 12; i++) {
-      const nx = 120 + (i % 3) * 240 + (i % 2 === 0 ? 40 : 0);
-      const ny = 130 + Math.floor(i / 3) * 140;
-      nodeCoords.push({ x: nx, y: ny });
-    }
-
-    ctx.moveTo(nodeCoords[0].x, nodeCoords[0].y);
-    for (let i = 1; i < nodeCoords.length; i++) {
-      ctx.lineTo(nodeCoords[i].x, nodeCoords[i].y);
-    }
-    ctx.stroke();
-
-    // Draw nodes
     for (let i = 0; i < RINKS.length; i++) {
-      const nc = nodeCoords[i];
+      const ry = rinkStartY + i * rinkRowH;
       const isCompleted = i < currentRink;
       const isCurrent = i === currentRink;
 
+      if (isCurrent) {
+        ctx.fillStyle = "rgba(0, 188, 212, 0.2)";
+        ctx.fillRect(40, ry - 2, 560, rinkRowH - 4);
+      }
+
+      // Dot indicator
       ctx.fillStyle = isCompleted ? "#00bcd4" : (isCurrent ? "#ffeb3b" : "#1f3a40");
       ctx.beginPath();
-      ctx.arc(nc.x, nc.y, isCurrent ? 24 : 18, 0, Math.PI * 2);
+      ctx.arc(65, ry + rinkRowH / 2, isCurrent ? 8 : 6, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = isCurrent ? "#ffffff" : "#2d4a52";
-      ctx.lineWidth = isCurrent ? 4 : 2;
+      ctx.lineWidth = isCurrent ? 2 : 1;
       ctx.stroke();
 
-      ctx.fillStyle = isCurrent ? "#ffffff" : "#b2ebf2";
-      ctx.font = isCurrent ? "bold 24px \"Arial Narrow\", Arial, sans-serif" : "22px \"Arial Narrow\", Arial, sans-serif";
+      // Fitted text for rink name
+      let fontSize = isCurrent ? 28 : 26;
+      const minFontSize = 18;
+      const textStr = `${i + 1}. ${RINKS[i].name}`;
+
+      while (fontSize > minFontSize) {
+        ctx.font = `${isCurrent ? 'bold ' : ''}${fontSize}px "Arial Narrow", Arial, sans-serif`;
+        if (ctx.measureText(textStr).width <= maxRinkTextW) {
+          break;
+        }
+        fontSize--;
+      }
+      ctx.font = `${isCurrent ? 'bold ' : ''}${fontSize}px "Arial Narrow", Arial, sans-serif`;
+      ctx.fillStyle = isCurrent ? "#ffffff" : (isCompleted ? "#b2ebf2" : "#90a4ae");
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(`${i + 1}. ${RINKS[i].name}`, nc.x + 32, nc.y);
+      ctx.fillText(textStr, 95, ry + rinkRowH / 2);
     }
 
-    // 2. Right third: 18-skip ladder list (22px)
-    const skipStartX = 880;
+    // 2. Right column x[640,1240]: 18 rival skips list
     const skipStartY = 100;
     const skipRowH = 34;
+    const maxSkipTextW = 1235 - 685; // x[640, 1240], leaving margin before 1240 and 40px margin to 1280
 
     for (let i = 0; i < SKIPS.length; i++) {
       const sy = skipStartY + i * skipRowH;
@@ -610,18 +613,30 @@ window.SLUICE = window.SLUICE || {};
 
       if (isCurrent) {
         ctx.fillStyle = "rgba(0, 188, 212, 0.2)";
-        ctx.fillRect(skipStartX - 10, sy - 4, 380, skipRowH - 2);
+        ctx.fillRect(640, sy - 2, 600, skipRowH - 2);
       }
 
       ctx.fillStyle = isBeaten ? "#4caf50" : (isCurrent ? "#ffeb3b" : "#4f6f75");
       ctx.font = "bold 20px \"Arial Narrow\", Arial, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText(isBeaten ? "[✓]" : (isCurrent ? "[▶]" : "[ ]"), skipStartX, sy);
+      ctx.fillText(isBeaten ? "[✓]" : (isCurrent ? "[▶]" : "[ ]"), 645, sy);
 
+      // Fitted text for skip name & title
+      let skipFontSize = isCurrent ? 24 : 22;
+      const minSkipFontSize = 14;
+      const skipTextStr = `${SKIPS[i].name} — ${SKIPS[i].title}`;
+
+      while (skipFontSize > minSkipFontSize) {
+        ctx.font = `${isCurrent ? 'bold ' : ''}${skipFontSize}px "Arial Narrow", Arial, sans-serif`;
+        if (ctx.measureText(skipTextStr).width <= maxSkipTextW) {
+          break;
+        }
+        skipFontSize--;
+      }
+      ctx.font = `${isCurrent ? 'bold ' : ''}${skipFontSize}px "Arial Narrow", Arial, sans-serif`;
       ctx.fillStyle = isCurrent ? "#ffffff" : (isBeaten ? "#80cbc4" : "#b0bec5");
-      ctx.font = isCurrent ? "bold 22px \"Arial Narrow\", Arial, sans-serif" : "22px \"Arial Narrow\", Arial, sans-serif";
-      ctx.fillText(`${SKIPS[i].name} — ${SKIPS[i].title}`, skipStartX + 45, sy);
+      ctx.fillText(skipTextStr, 685, sy);
     }
 
     // Footer volume line at bottom
@@ -629,7 +644,7 @@ window.SLUICE = window.SLUICE || {};
     ctx.font = "bold 34px \"Arial Narrow\", Arial, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("12 RINKS   -   18 SKIPS   -   8 ENDS", 640, 772);
+    ctx.fillText("12 RINKS   -   18 SKIPS   -   8 ENDS", 640, 770);
 
     ctx.restore();
   }
